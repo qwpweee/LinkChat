@@ -1,0 +1,1787 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>连线 · 网页版</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+    font-size: 15px; color: #173344; background: #edf3f5;
+  }
+  button {
+    font: inherit; border: none; border-radius: 7px; padding: 8px 14px; cursor: pointer;
+    background: #dff1ef; color: #00675d;
+  }
+  button:hover { background: #cbe9e5; }
+  button.primary { background: #00796e; color: white; }
+  button.primary:hover { background: #006358; }
+  button:disabled { background: #edf1f3; color: #768993; cursor: default; }
+  input, textarea {
+    font: inherit; color: inherit; background: #f6f9fa;
+    border: 1px solid #d8e4e7; border-radius: 7px; padding: 8px;
+  }
+  input:focus, textarea:focus { outline: 2px solid #9fd6cf; outline-offset: -1px; }
+  .hidden { display: none !important; }
+  .muted { color: #5b7280; }
+  .error { color: #a34734; min-height: 1.3em; }
+
+  /* ---------- 登录页 ---------- */
+  #loginPage { display: flex; height: 100%; align-items: center; justify-content: center; padding: 16px; }
+  .login-box { width: 100%; max-width: 380px; }
+  .login-box h1 { font-size: 26px; margin: 0 0 6px; }
+  .card { background: white; border-radius: 12px; padding: 18px; }
+  .login-box .card { margin: 16px 0 10px; display: grid; grid-template-columns: auto 1fr; gap: 10px 12px; align-items: center; }
+  .login-box .buttons { display: flex; gap: 10px; margin-top: 16px; }
+  .login-box .buttons button { flex: 1; padding: 10px; }
+
+  /* ---------- 聊天页 ---------- */
+  #chatPage { display: flex; height: 100%; gap: 12px; padding: 12px; }
+  .sidebar { width: 280px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px; }
+  .me { display: flex; align-items: center; justify-content: space-between; }
+  .me strong { font-size: 18px; }
+  .add { display: flex; gap: 8px; }
+  .add input { flex: 1; min-width: 0; }
+  #contactList { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
+  #contactList li { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 8px; cursor: pointer; }
+  #contactList li:hover { background: #f1f6f7; }
+  #contactList li.active { background: #dff1ef; }
+  .avatar {
+    width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-weight: bold; font-size: 17px; background: #a7b6bd;
+  }
+  .avatar.online { background: #00796e; }
+  .contact-text { flex: 1; min-width: 0; }
+  .contact-text .name { font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .contact-text .status { font-size: 12px; color: #5b7280; }
+  .badge { background: #e0533d; color: white; border-radius: 10px; padding: 0 6px; font-size: 12px; line-height: 20px; min-width: 20px; text-align: center; }
+
+  .chat { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 14px; }
+  #emptyHint { flex: 1; display: flex; align-items: center; justify-content: center; }
+  #chatView { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .chat-header { display: flex; align-items: center; gap: 10px; }
+  .chat-header strong { font-size: 18px; }
+  .chat-header .spacer { flex: 1; }
+  #backButton { display: none; padding: 6px 10px; }
+  #messages {
+    flex: 1; overflow-y: auto; background: #f9fbfb; border: 1px solid #e6eef0;
+    border-radius: 8px; padding: 10px 14px;
+  }
+  .msg { display: flex; flex-direction: column; align-items: flex-start; margin: 8px 0; }
+  .msg.mine { align-items: flex-end; }
+  .msg .info { font-size: 12px; color: #7c8f99; margin-bottom: 3px; }
+  .msg .bubble {
+    background: #eef2f4; border-radius: 8px; padding: 8px 10px; max-width: 75%;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .msg.mine .bubble { background: #d3efe9; }
+  .file-name { font-weight: bold; }
+  .file-info { font-size: 12px; color: #7c8f99; margin: 2px 0 6px; }
+  .file-links a { color: #00796e; text-decoration: none; margin-right: 14px; }
+  .bubble video { display: block; width: 360px; max-width: 100%; max-height: 360px; background: #000; border-radius: 6px; margin-bottom: 6px; }
+  .bubble audio { display: block; width: 300px; max-width: 100%; margin-bottom: 6px; }
+  /* ---------- 图片、视频消息（和电脑客户端一样：图片显示缩略图，视频显示封面卡片） ---------- */
+  .chat-img { display: block; max-width: 240px; max-height: 240px; width: auto; height: auto; border-radius: 6px; cursor: zoom-in; margin-bottom: 6px; background: #e6eef0; }
+  .video-card { position: relative; display: block; width: 320px; max-width: 100%; aspect-ratio: 16 / 9; background: #1d3340; border-radius: 8px; overflow: hidden; cursor: pointer; margin-bottom: 6px; }
+  .video-card video { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+  .video-card .play { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgba(255,255,255,0.85); }
+  .video-card .play::after { content: ""; position: absolute; left: 20px; top: 15px; border-style: solid; border-width: 11px 0 11px 18px; border-color: transparent transparent transparent #00796e; }
+  .video-card .time { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,0.6); color: white; font-size: 12px; border-radius: 4px; padding: 1px 6px; }
+
+  /* ---------- 播放窗口（WebGL）和图片编辑窗口 ---------- */
+  .viewer { position: fixed; inset: 0; z-index: 11; background: #122630; color: white; display: flex; flex-direction: column; }
+  .viewer-top { display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
+  .viewer-top strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .viewer-stage { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; padding: 6px; }
+  .viewer-stage canvas, .viewer-stage video { max-width: 100%; max-height: 100%; display: block; }
+  .viewer-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 14px; background: #0d1d25; }
+  .viewer-bar .grow { flex: 1; min-width: 120px; }
+  .viewer select, .viewer input[type=range] { accent-color: #2bb3a3; }
+  .viewer select { font: inherit; border-radius: 7px; padding: 6px; border: none; background: #dff1ef; color: #00675d; }
+  .viewer .note { color: #b8cbd2; font-size: 13px; }
+  .viewer .note.error { color: #ff9c87; }
+  #shaderPanel { display: flex; flex-direction: column; gap: 6px; padding: 0 14px 10px; background: #0d1d25; }
+  #shaderCode { height: 170px; resize: vertical; font-family: Consolas, "Courier New", monospace; font-size: 13px; background: #f6f9fa; color: #173344; white-space: pre; }
+  #shaderPanel .row { display: flex; gap: 10px; align-items: flex-start; }
+  #shaderPanel .row .note { flex: 1; white-space: pre-wrap; }
+  #editStage { touch-action: none; user-select: none; }
+  #editCanvas { cursor: crosshair; }
+  #cropBox { position: absolute; border: 1px dashed white; box-shadow: 0 0 0 9999px rgba(0,0,0,0.45); pointer-events: none; }
+  #messages.drop { outline: 2px dashed #00796e; outline-offset: -6px; }
+  #input { height: 90px; resize: none; }
+  .send-row { display: flex; align-items: center; gap: 10px; }
+  .send-row #sendMessage { flex: 1; min-height: 1.3em; }
+
+  /* ---------- 视频通话 ---------- */
+  .overlay { position: fixed; inset: 0; background: rgba(10, 25, 33, 0.55); display: flex; align-items: center; justify-content: center; z-index: 10; }
+  .ring-box { background: white; border-radius: 12px; padding: 22px; width: 300px; text-align: center; }
+  .ring-box .buttons { display: flex; gap: 10px; margin-top: 18px; }
+  .ring-box .buttons button { flex: 1; }
+  button.danger { background: #c4462f; color: white; }
+  button.danger:hover { background: #a93a26; }
+  #callBox { position: fixed; inset: 0; background: #122630; color: white; display: flex; flex-direction: column; z-index: 9; }
+  #callTop { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+  #callTop strong { font-size: 18px; }
+  #callStatus { color: #b8cbd2; }
+  #callStage { flex: 1; position: relative; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  #peerVideo { max-width: 100%; max-height: 100%; }
+  #peerHint { color: #b8cbd2; }
+  #myVideo { position: absolute; right: 16px; bottom: 16px; width: 200px; max-width: 35%; border-radius: 8px; background: #000; transform: scaleX(-1); }
+  #callButtons { display: flex; justify-content: center; gap: 12px; padding: 14px; }
+
+  /* 手机：联系人列表和聊天窗口二选一显示 */
+  @media (max-width: 700px) {
+    #chatPage { padding: 0; gap: 0; }
+    .card { border-radius: 0; }
+    .sidebar { width: 100%; }
+    .chat { display: none; }
+    #chatPage.show-chat .sidebar { display: none; }
+    #chatPage.show-chat .chat { display: flex; }
+    #backButton { display: inline-block; }
+    /* 手机上输入框字体至少 16px，iOS 才不会自动放大页面 */
+    input, textarea, select { font-size: 16px; }
+    .msg .bubble { max-width: 88%; }
+    .chat-img { max-width: 100%; }
+    .send-row { flex-wrap: wrap; }
+    .send-row #sendMessage { flex-basis: 100%; order: -1; }
+    .send-row button { flex: 1; }
+    #input { height: 70px; }
+    #callButtons, .viewer-bar { flex-wrap: wrap; }
+    #callButtons button { flex: 1; padding: 10px 6px; }
+    #myVideo { width: 120px; right: 10px; bottom: 10px; }
+    .viewer-bar button, .viewer-bar select { padding: 7px 9px; }
+    .viewer-bar .grow { flex-basis: 100%; order: -1; }
+    #shaderCode { height: 130px; }
+  }
+  /* 手机浏览器地址栏会伸缩，用 dvh 让页面正好占满可见区域 */
+  @supports (height: 100dvh) { #chatPage, #loginPage { height: 100dvh; } }
+</style>
+</head>
+<body>
+
+<!-- 登录 / 注册 -->
+<div id="loginPage">
+  <div class="login-box">
+    <h1>连线</h1>
+    <div class="muted">网页版 · 与电脑客户端消息同步</div>
+    <div class="card">
+      <label for="userInput">用户名</label>
+      <input id="userInput" maxlength="20" placeholder="3-20 位字母、数字或下划线" autocomplete="username">
+      <label for="passwordInput">密码</label>
+      <input id="passwordInput" type="password" maxlength="64" placeholder="至少 6 位" autocomplete="current-password">
+      <label for="nickInput">昵称</label>
+      <input id="nickInput" maxlength="24" placeholder="仅注册时需要填写">
+    </div>
+    <div id="loginMessage" class="error"></div>
+    <div class="buttons">
+      <button id="registerButton">注册</button>
+      <button id="loginButton" class="primary">登录</button>
+    </div>
+  </div>
+</div>
+
+<!-- 聊天主界面 -->
+<div id="chatPage" class="hidden">
+  <div class="sidebar card">
+    <div class="me">
+      <div><strong id="myNick"></strong><div id="myUser" class="muted"></div></div>
+      <button id="logoutButton">退出登录</button>
+    </div>
+    <div id="connStatus" class="error hidden"></div>
+    <div class="add">
+      <input id="addInput" maxlength="20" placeholder="输入用户名添加联系人">
+      <button id="addButton">添加</button>
+    </div>
+    <div id="addMessage" class="error"></div>
+    <ul id="contactList"></ul>
+  </div>
+
+  <div class="chat card">
+    <div id="emptyHint" class="muted">选择左侧的联系人开始聊天</div>
+    <div id="chatView" class="hidden">
+      <div class="chat-header">
+        <button id="backButton">返回</button>
+        <strong id="peerName"></strong>
+        <span id="peerStatus" class="muted"></span>
+        <span class="spacer"></span>
+        <button id="videoButton">视频通话</button>
+      </div>
+      <div id="messages"></div>
+      <textarea id="input" maxlength="4000" placeholder="输入消息，Enter 发送，Shift+Enter 换行"></textarea>
+      <div class="send-row">
+        <div id="sendMessage" class="error"></div>
+        <input id="fileInput" type="file" multiple class="hidden">
+        <input id="imageInput" type="file" accept="image/*" class="hidden">
+        <button id="imageButton" title="发送图片（可以先旋转、裁剪、换格式），也可以在输入框里粘贴截图">图片</button>
+        <button id="fileButton" title="发送文件，也可以把文件拖到聊天记录里">文件</button>
+        <button id="sendButton" class="primary">发送</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 来电提示 -->
+<div id="ringBox" class="overlay hidden">
+  <div class="ring-box">
+    <strong>视频来电</strong>
+    <div id="ringText" style="margin-top: 10px;"></div>
+    <div class="buttons">
+      <button id="rejectButton">拒绝</button>
+      <button id="acceptButton" class="primary">接听</button>
+    </div>
+  </div>
+</div>
+
+<!-- 视频通话窗口 -->
+<div id="callBox" class="hidden">
+  <div id="callTop"><strong id="callName"></strong><span id="callStatus"></span></div>
+  <div id="callStage">
+    <img id="peerVideo" class="hidden" alt="">
+    <div id="peerHint"></div>
+    <video id="myVideo" class="hidden" autoplay muted playsinline></video>
+  </div>
+  <div id="callButtons">
+    <button id="cameraButton">关闭摄像头</button>
+    <button id="micButton">关闭麦克风</button>
+    <button id="hangupButton" class="danger">挂断</button>
+  </div>
+</div>
+
+<!-- 视频播放窗口：画面用 WebGL 画（可以换着色器滤镜），浏览器不支持 WebGL 时直接显示 video -->
+<div id="playerBox" class="viewer hidden">
+  <div class="viewer-top">
+    <strong id="playerTitle"></strong>
+    <button id="playerClose">关闭</button>
+  </div>
+  <div class="viewer-stage" id="playerStage">
+    <canvas id="playerCanvas"></canvas>
+    <video id="playerVideo" playsinline preload="auto"></video>
+  </div>
+  <div class="viewer-bar">
+    <button id="playButton" class="primary">暂停</button>
+    <input id="seekRange" class="grow" type="range" min="0" max="1000" value="0">
+    <span id="playTime" class="note">00:00 / 00:00</span>
+    <input id="volumeRange" type="range" min="0" max="100" value="100" style="width: 90px" title="音量">
+  </div>
+  <div class="viewer-bar" id="filterBar">
+    <span class="note">滤镜</span>
+    <select id="filterSelect"></select>
+    <span class="note">画面</span>
+    <select id="transformSelect">
+      <option value="0">原样</option><option value="1">水平翻转</option><option value="2">垂直翻转</option>
+      <option value="3">顺时针 90°</option><option value="4">逆时针 90°</option><option value="5">旋转 180°</option>
+    </select>
+    <button id="shaderButton">编辑着色器</button>
+    <span id="playerNote" class="note"></span>
+  </div>
+  <div id="shaderPanel" class="hidden">
+    <div class="note">写一个 vec4 effect(vec2 uv) 函数。可以用：videoColor(uv) 取画面颜色（RGB），uTexel 一个像素的大小，uTime 播放秒数。</div>
+    <textarea id="shaderCode" spellcheck="false"></textarea>
+    <div class="row"><span id="shaderMessage" class="note"></span><button id="shaderApply" class="primary">应用</button></div>
+  </div>
+</div>
+
+<!-- 图片查看 / 编辑窗口：旋转、翻转、裁剪（在图上拖一个框）、效果、转格式，然后下载或发送 -->
+<div id="imageBox" class="viewer hidden">
+  <div class="viewer-top">
+    <strong id="imageTitle"></strong>
+    <button id="imageClose">关闭</button>
+  </div>
+  <div class="viewer-bar">
+    <button id="rotateLeft">↺ 左转</button>
+    <button id="rotateRight">↻ 右转</button>
+    <button id="flipH">水平翻转</button>
+    <button id="flipV">垂直翻转</button>
+    <button id="cropButton" disabled>裁剪</button>
+    <select id="effectSelect">
+      <option value="">效果…</option><option value="gray">黑白</option><option value="sepia">怀旧</option>
+      <option value="bright">提亮</option><option value="invert">反色</option>
+    </select>
+    <button id="undoButton" disabled>撤销</button>
+    <button id="resetButton" disabled>还原</button>
+  </div>
+  <div class="viewer-stage" id="editStage">
+    <canvas id="editCanvas"></canvas>
+    <div id="cropBox" class="hidden"></div>
+  </div>
+  <div class="viewer-bar">
+    <span class="note">尺寸</span>
+    <select id="sizeSelect">
+      <option value="0">原图</option><option value="2560">最长边 2560</option><option value="1920">最长边 1920</option>
+      <option value="1280">最长边 1280</option><option value="800">最长边 800</option>
+    </select>
+    <span class="note">格式</span>
+    <select id="formatSelect"><option value="jpg">JPG</option><option value="png">PNG</option><option value="webp">WEBP</option></select>
+    <span class="note" id="qualityLabel">质量</span>
+    <input id="qualityRange" type="range" min="10" max="100" value="85" style="width: 100px">
+    <span id="imageInfo" class="note grow"></span>
+    <button id="imageDownload">下载</button>
+    <button id="imageSend" class="primary">发送</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// 连线 网页版：通过 WebSocket 连接聊天服务器，命令格式和电脑客户端相同（JSON，cmd 字段）
+// ============================================================
+
+var socket = null;        // WebSocket 连接
+var loggedIn = false;
+var me = '';              // 我的用户名
+var myNick = '';
+var contacts = {};        // 用户名 -> { user, nick, online, unread, historyLoaded, messages: {id: msg} }
+var current = '';         // 当前聊天的联系人
+var pendingRequest = null; // 连上服务器后要发的第一条请求（登录或注册）
+var serverError = '';     // 服务器断开前发来的原因
+var fileToken = '';       // 文件令牌：上传下载文件时放在网址里（登录成功时服务器发来）
+var uploadQueue = [];     // 等待发送的文件
+var uploading = false;
+var MAX_FILE = 1024 * 1024 * 1024;   // 最大 1GB，和服务器一样
+// 自动登录：登录成功后服务器发一个令牌，存在浏览器里，下次打开网页不用再输密码。
+// 断线时留在聊天页面，每隔 1、2、4…最多 30 秒自动重连。只有点“退出登录”才回登录页。
+var loginToken = localStorage.getItem('linkchat.token') || '';
+var inChat = false;       // 正在显示聊天页面（断线重连期间也是 true）
+var reconnectTimer = null;
+var retryDelay = 1;
+
+function $(id) { return document.getElementById(id); }
+
+// ---------------------------------------------------------------- 连接
+
+function connect() {
+  var scheme = location.protocol === 'https:' ? 'wss://' : 'ws://';
+  socket = new WebSocket(scheme + location.host + '/ws');
+  socket.binaryType = 'arraybuffer';   // 视频通话的音视频是二进制消息
+  serverError = '';
+
+  socket.onopen = function () {
+    if (pendingRequest) {
+      send(pendingRequest);
+      pendingRequest = null;
+    }
+  };
+  socket.onmessage = function (event) {
+    if (typeof event.data !== 'string') {
+      receiveMedia(event.data);
+      return;
+    }
+    var obj;
+    try { obj = JSON.parse(event.data); } catch (e) { return; }
+    handle(obj);
+  };
+  socket.onclose = function () {
+    socket = null;
+    endCall('与服务器断开');
+    var reason = serverError || (loggedIn ? '与服务器的连接已断开' : '无法连接服务器');
+    if (inChat && loginToken) {
+      scheduleReconnect(reason);   // 留在聊天页面，过一会儿重连
+      return;
+    }
+    showLogin(reason);
+  };
+}
+
+function send(obj) {
+  if (socket && socket.readyState === WebSocket.OPEN)
+    socket.send(JSON.stringify(obj));
+}
+
+function setStatus(text) {
+  $('connStatus').textContent = text;
+  $('connStatus').classList.toggle('hidden', !text);
+}
+
+function scheduleReconnect(reason) {
+  var wasLoggedIn = loggedIn;
+  loggedIn = false;
+  for (var user in contacts) setOnline(user, false);   // 重连后服务器会发最新状态
+  setStatus((wasLoggedIn ? '与服务器断开：' : '连接失败：') + reason + '，' + retryDelay + ' 秒后自动重连…');
+  reconnectTimer = setTimeout(reconnect, retryDelay * 1000);
+  retryDelay = Math.min(retryDelay * 2, 30);
+}
+
+// 用保存的令牌重新登录（不需要密码）
+function reconnect() {
+  reconnectTimer = null;
+  setStatus('正在连接服务器…');
+  pendingRequest = { cmd: 'login', user: me, loginToken: loginToken };
+  connect();
+}
+
+// （重新）登录成功
+function loginOk() {
+  loggedIn = true;
+  retryDelay = 1;
+  setStatus('');
+  // 断线期间可能错过了消息，已打开过的聊天记录重新获取一次
+  for (var user in contacts) contacts[user].historyLoaded = false;
+  if (current) send({ cmd: 'history', 'with': current });
+  send({ cmd: 'sync' });   // 让服务器发联系人列表（含在线状态）和离线消息
+}
+
+// ---------------------------------------------------------------- 登录 / 注册
+
+function submit(registering) {
+  var user = $('userInput').value.trim();
+  var password = $('passwordInput').value;
+  var nick = $('nickInput').value.trim();
+
+  if (!/^[A-Za-z0-9_]{3,20}$/.test(user)) return setLoginMessage('用户名需为 3-20 位字母、数字或下划线');
+  if (password.length < 6) return setLoginMessage('密码至少 6 位');
+  if (registering && !nick) return setLoginMessage('注册需要填写昵称');
+
+  var request = { cmd: registering ? 'register' : 'login', user: user, password: password };
+  if (registering) request.nick = nick;
+  else request.remember = true;   // 让服务器发自动登录令牌
+  localStorage.setItem('linkchat.user', user);
+  setLoginMessage(registering ? '正在注册…' : '正在登录…');
+
+  if (socket && socket.readyState === WebSocket.OPEN) {
+    send(request);
+  } else {
+    pendingRequest = request;
+    if (!socket) connect();
+  }
+}
+
+function setLoginMessage(text) {
+  $('loginMessage').textContent = text;
+}
+
+function showLogin(message) {
+  loggedIn = false;
+  inChat = false;
+  if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+  setStatus('');
+  contacts = {};
+  current = '';
+  $('contactList').innerHTML = '';
+  $('chatPage').classList.add('hidden');
+  $('chatPage').classList.remove('show-chat');
+  $('loginPage').classList.remove('hidden');
+  $('passwordInput').value = '';
+  setLoginMessage(message || '');
+  document.title = '连线 · 网页版';
+}
+
+function showChat() {
+  inChat = true;
+  $('myNick').textContent = myNick;
+  $('myUser').textContent = '@' + me;
+  $('loginPage').classList.add('hidden');
+  $('chatPage').classList.remove('hidden');
+  $('chatView').classList.add('hidden');
+  $('emptyHint').classList.remove('hidden');
+}
+
+// 退出登录：告诉服务器作废令牌，下次打开要输密码
+function logout() {
+  hangup();
+  if (socket) {
+    send({ cmd: 'logout' });
+    socket.onclose = null;
+    socket.close();
+    socket = null;
+  }
+  loginToken = '';
+  localStorage.removeItem('linkchat.token');
+  showLogin('');
+}
+
+// ---------------------------------------------------------------- 服务器消息
+
+function handle(obj) {
+  switch (obj.cmd) {
+  case 'register_result':
+    setLoginMessage(obj.ok ? '注册成功，点击“登录”进入' : obj.error);
+    break;
+  case 'login_result':
+    if (obj.ok) {
+      me = obj.user;
+      myNick = obj.nick;
+      fileToken = obj.token;
+      if (obj.loginToken) {
+        loginToken = obj.loginToken;
+        localStorage.setItem('linkchat.token', loginToken);
+      }
+      localStorage.setItem('linkchat.nick', myNick);
+      if (!inChat) showChat();
+      loginOk();
+    } else if (inChat) {
+      // 自动登录失效（在别的设备退出了登录、30 天没用）：回登录页重新输密码
+      loginToken = '';
+      localStorage.removeItem('linkchat.token');
+      if (socket) { socket.onclose = null; socket.close(); socket = null; }
+      showLogin(obj.error);
+    } else {
+      setLoginMessage(obj.error);
+    }
+    break;
+  case 'contacts':
+    for (var i = 0; i < obj.list.length; i++)
+      addContact(obj.list[i], false);
+    break;
+  case 'presence':
+    setOnline(obj.user, obj.online);
+    break;
+  case 'add_contact_result':
+    if (obj.ok) {
+      $('addInput').value = '';
+      $('addMessage').textContent = '';
+      addContact(obj.contact, true);
+    } else {
+      $('addMessage').textContent = obj.error;
+    }
+    break;
+  case 'contact_added':
+    addContact(obj.contact, false);
+    $('addMessage').textContent = obj.by === me
+      ? '已在其他设备添加 ' + obj.contact.nick
+      : obj.contact.nick + ' 添加你为联系人';
+    break;
+  case 'msg':
+    receiveMessage(obj.msg);
+    break;
+  case 'history':
+    receiveHistory(obj);
+    break;
+  case 'send_failed':
+    setSendMessage(obj.reason, true);
+    break;
+  case 'incoming_call':
+    showIncomingCall(obj.from, obj.nick);
+    break;
+  case 'call_accepted':
+    if (call && call.peer === obj.from) startCall();
+    break;
+  case 'call_failed':
+  case 'call_ended':
+    if (ringFrom === obj.from) closeIncomingCall();
+    if (call && call.peer === obj.from) endCall(obj.reason);
+    break;
+  case 'peer_state':
+    if (call) setPeerState(obj.video, obj.audio);
+    break;
+  case 'error':
+    serverError = obj.text;   // 服务器马上会断开，记下原因
+    break;
+  }
+}
+
+// ---------------------------------------------------------------- 联系人
+
+function addContact(info, select) {
+  if (!contacts[info.user]) {
+    contacts[info.user] = {
+      user: info.user, nick: info.nick, online: false,
+      unread: 0, historyLoaded: false, messages: {}
+    };
+    var li = document.createElement('li');
+    li.id = 'contact-' + info.user;
+    li.innerHTML = '<div class="avatar"></div>' +
+                   '<div class="contact-text"><div class="name"></div><div class="status"></div></div>' +
+                   '<div class="badge hidden"></div>';
+    li.querySelector('.avatar').textContent = info.nick.charAt(0).toUpperCase();
+    li.querySelector('.name').textContent = info.nick;
+    li.title = '用户名：' + info.user;
+    li.onclick = function () { selectContact(info.user); };
+    $('contactList').appendChild(li);
+  }
+  setOnline(info.user, info.online);
+  if (select) selectContact(info.user);
+}
+
+function setOnline(user, online) {
+  var c = contacts[user];
+  if (!c) return;
+  c.online = online;
+  var li = $('contact-' + user);
+  li.querySelector('.avatar').classList.toggle('online', online);
+  li.querySelector('.status').textContent = online ? '在线' : '离线';
+  if (user === current) updateHeader();
+}
+
+function setUnread(user, count) {
+  contacts[user].unread = count;
+  var badge = $('contact-' + user).querySelector('.badge');
+  badge.textContent = count > 99 ? '99+' : String(count);
+  badge.classList.toggle('hidden', count === 0);
+  updateTitle();
+}
+
+// 浏览器标签页标题显示未读总数
+function updateTitle() {
+  var total = 0;
+  for (var user in contacts) total += contacts[user].unread;
+  document.title = (total > 0 ? '(' + total + ') ' : '') + '连线 · 网页版';
+}
+
+function selectContact(user) {
+  if (current && $('contact-' + current)) $('contact-' + current).classList.remove('active');
+  current = user;
+  $('contact-' + user).classList.add('active');
+  setUnread(user, 0);
+
+  $('emptyHint').classList.add('hidden');
+  $('chatView').classList.remove('hidden');
+  $('chatPage').classList.add('show-chat');
+  $('sendMessage').textContent = '';
+  updateHeader();
+  renderChat();
+  $('input').focus();
+
+  // 第一次打开这个联系人时，向服务器要聊天记录
+  if (!contacts[user].historyLoaded)
+    send({ cmd: 'history', 'with': user });
+}
+
+function updateHeader() {
+  var c = contacts[current];
+  $('peerName').textContent = c.nick;
+  $('peerStatus').textContent = (c.online ? '在线' : '离线') + '   @' + c.user;
+  $('videoButton').disabled = !c.online || !loggedIn || !!call;
+}
+
+function addContactClicked() {
+  var user = $('addInput').value.trim();
+  if (!user) return;
+  send({ cmd: 'add_contact', user: user });
+  $('addMessage').textContent = '正在添加…';
+}
+
+// ---------------------------------------------------------------- 视频通话
+// 和电脑客户端格式一样，由服务器转发，所以网页和电脑可以互相打：
+//   视频：摄像头画面缩到 480x360，压成 JPEG（质量 0.6），每 80 毫秒一帧
+//   声音：48000Hz、16 位、单声道 PCM
+// 二进制消息第 1 个字节是类型：2 视频，3 音频
+// 浏览器只允许 https 网页（或 localhost）使用摄像头和麦克风。
+
+var MEDIA_VIDEO = 2, MEDIA_AUDIO = 3;
+var VIDEO_W = 480, VIDEO_H = 360;
+var SEND_BACKLOG = 64 * 1024;   // 网络发不过来时丢掉画面，不让延迟越积越大
+
+var call = null;      // 当前通话：{ peer, nick, state: 'calling'|'active'|'ended', ... }
+var ringFrom = '';    // 正在响铃的来电是谁打来的
+var ringNick = '';
+var audioCtx = null;  // 播放和采集声音共用
+
+function videoClicked() {
+  var c = contacts[current];
+  if (!c || !c.online || call) return;
+  send({ cmd: 'call', to: c.user });
+  openCallBox(c.user, c.nick);
+  call.state = 'calling';
+  $('callStatus').textContent = '正在呼叫…';
+  call.ringTimer = setTimeout(function () {    // 30 秒没人接就取消
+    if (call && call.state === 'calling') {
+      send({ cmd: 'call_end' });
+      endCall('对方无人接听');
+    }
+  }, 30000);
+  openDevices();   // 呼叫时就打开摄像头，自己能先看到画面
+}
+
+function showIncomingCall(from, nick) {
+  if (call) {               // 已经在通话：直接拒绝
+    send({ cmd: 'call_reject' });
+    return;
+  }
+  ringFrom = from;
+  ringNick = nick;
+  $('ringText').textContent = nick + '（@' + from + '）邀请你视频通话';
+  $('ringBox').classList.remove('hidden');
+  document.title = '【视频来电】连线';
+}
+
+function closeIncomingCall() {
+  ringFrom = '';
+  $('ringBox').classList.add('hidden');
+  document.title = '连线 · 网页版';
+}
+
+function answerCall(accepted) {
+  if (!ringFrom) return;
+  var from = ringFrom, nick = ringNick;
+  closeIncomingCall();
+  send({ cmd: accepted ? 'call_accept' : 'call_reject' });
+  if (!accepted) return;
+  openCallBox(from, nick);
+  openDevices();
+  startCall();
+}
+
+function openCallBox(peer, nick) {
+  call = { peer: peer, nick: nick, state: 'calling', stream: null, timer: null, ringTimer: null,
+           clock: null, start: 0, processor: null, source: null, playTime: 0, lastUrl: '',
+           cameraOn: true, micOn: true };
+  $('callName').textContent = nick;
+  $('peerVideo').classList.add('hidden');
+  $('peerHint').textContent = '等待对方画面…';
+  $('myVideo').classList.add('hidden');
+  $('cameraButton').textContent = '关闭摄像头';
+  $('micButton').textContent = '关闭麦克风';
+  $('cameraButton').disabled = false;
+  $('micButton').disabled = false;
+  $('hangupButton').textContent = '挂断';
+  $('callBox').classList.remove('hidden');
+  if (current) updateHeader();
+}
+
+// 对方接听了（或者我接听了）：开始计时、发送音视频
+function startCall() {
+  if (!call) return;
+  clearTimeout(call.ringTimer);
+  call.state = 'active';
+  call.start = Date.now();
+  call.clock = setInterval(function () {
+    var t = Math.floor((Date.now() - call.start) / 1000);
+    $('callStatus').textContent = '通话中  ' + pad(Math.floor(t / 60)) + ':' + pad(t % 60);
+  }, 500);
+  $('callStatus').textContent = '通话中  00:00';
+  sendState();
+}
+
+function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+function getAudioContext() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+// 打开摄像头和麦克风；没有设备或者不允许时，通话照样进行，只是对方看不到/听不到
+function openDevices() {
+  getAudioContext();   // 要在点击按钮时创建，浏览器才允许出声
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    $('callStatus').textContent = '当前网页不能使用摄像头（需要 https）';
+    call.cameraOn = call.micOn = false;
+    updateDeviceButtons();
+    return;
+  }
+  var c = call;
+  navigator.mediaDevices.getUserMedia({
+    video: { width: 640, height: 480 },
+    audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 }
+  }).catch(function () {
+    // 可能只是没有摄像头，再只要麦克风试一次
+    return navigator.mediaDevices.getUserMedia({ audio: true });
+  }).then(function (stream) {
+    if (call !== c || c.state === 'ended') {   // 等授权的时候通话已经结束了
+      stopStream(stream);
+      return;
+    }
+    c.stream = stream;
+    c.cameraOn = stream.getVideoTracks().length > 0;
+    c.micOn = stream.getAudioTracks().length > 0;
+    if (c.cameraOn) {
+      $('myVideo').srcObject = stream;
+      $('myVideo').classList.remove('hidden');
+      startVideoSending();
+    }
+    if (c.micOn) startAudioSending();
+    updateDeviceButtons();
+    sendState();
+  }).catch(function () {
+    if (call !== c) return;
+    c.cameraOn = c.micOn = false;
+    updateDeviceButtons();
+    $('peerHint').textContent = '无法打开摄像头和麦克风（没有设备或未允许）';
+  });
+}
+
+function stopStream(stream) {
+  var tracks = stream.getTracks();
+  for (var i = 0; i < tracks.length; i++) tracks[i].stop();
+}
+
+function updateDeviceButtons() {
+  var hasVideo = call.stream && call.stream.getVideoTracks().length > 0;
+  var hasAudio = call.stream && call.stream.getAudioTracks().length > 0;
+  $('cameraButton').disabled = !hasVideo;
+  $('micButton').disabled = !hasAudio;
+  $('cameraButton').textContent = call.cameraOn ? '关闭摄像头' : '打开摄像头';
+  $('micButton').textContent = call.micOn ? '关闭麦克风' : '打开麦克风';
+}
+
+// 告诉对方我的摄像头、麦克风是否开着
+function sendState() {
+  if (call && call.state === 'active')
+    send({ cmd: 'media_state', video: call.cameraOn, audio: call.micOn });
+}
+
+function setPeerState(video, audio) {
+  if (!video) {
+    $('peerVideo').classList.add('hidden');
+    $('peerHint').textContent = '对方未开视频';
+  }
+}
+
+function toggleCamera() {
+  call.cameraOn = !call.cameraOn;
+  var tracks = call.stream.getVideoTracks();
+  for (var i = 0; i < tracks.length; i++) tracks[i].enabled = call.cameraOn;
+  $('myVideo').classList.toggle('hidden', !call.cameraOn);
+  updateDeviceButtons();
+  sendState();
+}
+
+function toggleMic() {
+  call.micOn = !call.micOn;
+  var tracks = call.stream.getAudioTracks();
+  for (var i = 0; i < tracks.length; i++) tracks[i].enabled = call.micOn;
+  updateDeviceButtons();
+  sendState();
+}
+
+// 发送一条音视频：1 字节类型 + 数据
+function sendMedia(type, bytes) {
+  if (!socket || socket.readyState !== WebSocket.OPEN || socket.bufferedAmount > SEND_BACKLOG) return;
+  var data = new Uint8Array(bytes.byteLength + 1);
+  data[0] = type;
+  data.set(new Uint8Array(bytes), 1);
+  socket.send(data.buffer);
+}
+
+// 视频：每 80 毫秒把摄像头画面画到画布上，压成 JPEG 发出去
+function startVideoSending() {
+  var canvas = document.createElement('canvas');
+  canvas.width = VIDEO_W;
+  canvas.height = VIDEO_H;
+  var ctx = canvas.getContext('2d');
+  var video = $('myVideo');
+  var c = call;
+  c.timer = setInterval(function () {
+    if (c.state !== 'active' || !c.cameraOn || video.readyState < 2) return;
+    // 保持比例，居中裁剪成 4:3
+    var vw = video.videoWidth, vh = video.videoHeight;
+    var sw = vw, sh = vw * VIDEO_H / VIDEO_W;
+    if (sh > vh) { sh = vh; sw = vh * VIDEO_W / VIDEO_H; }
+    ctx.drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, VIDEO_W, VIDEO_H);
+    // toDataURL 是同步的，只要几毫秒（toBlob 在有些浏览器里回调很慢）
+    var url = canvas.toDataURL('image/jpeg', 0.6);
+    var text = atob(url.substring(url.indexOf(',') + 1));   // base64 -> 字节
+    var jpeg = new Uint8Array(text.length);
+    for (var i = 0; i < text.length; i++) jpeg[i] = text.charCodeAt(i);
+    sendMedia(MEDIA_VIDEO, jpeg.buffer);
+  }, 80);
+}
+
+// 声音：麦克风 -> ScriptProcessor 拿到浮点采样 -> 转成 48000Hz 16 位 -> 发出去
+function startAudioSending() {
+  var ctx = getAudioContext();
+  var c = call;
+  c.source = ctx.createMediaStreamSource(c.stream);
+  c.processor = ctx.createScriptProcessor(2048, 1, 1);
+  var ratio = ctx.sampleRate / 48000;   // 声卡采样率可能是 44100，需要换算
+  var pos = 0;                          // 下一个输出采样在输入里的位置（跨块保留小数部分）
+  c.processor.onaudioprocess = function (e) {
+    if (c.state !== 'active' || !c.micOn) return;
+    var input = e.inputBuffer.getChannelData(0);
+    var count = Math.floor((input.length - pos) / ratio);
+    if (count <= 0) { pos -= input.length; return; }
+    var pcm = new Int16Array(count);
+    for (var i = 0; i < count; i++) {
+      var x = pos + i * ratio;
+      var k = Math.floor(x);
+      var next = k + 1 < input.length ? input[k + 1] : input[k];
+      var v = input[k] + (next - input[k]) * (x - k);   // 线性插值
+      v = Math.max(-1, Math.min(1, v));
+      pcm[i] = v < 0 ? v * 32768 : v * 32767;
+    }
+    pos = pos + count * ratio - input.length;
+    sendMedia(MEDIA_AUDIO, pcm.buffer);
+  };
+  // ScriptProcessor 必须接到输出才会工作；输出是静音的（不处理 outputBuffer）
+  c.source.connect(c.processor);
+  c.processor.connect(ctx.destination);
+}
+
+// 收到对方的音视频
+function receiveMedia(buffer) {
+  if (!call || call.state !== 'active' || buffer.byteLength < 2) return;
+  var type = new Uint8Array(buffer, 0, 1)[0];
+  if (type === MEDIA_VIDEO) showVideo(buffer.slice(1));
+  else if (type === MEDIA_AUDIO) playAudio(buffer.slice(1));
+}
+
+function showVideo(jpeg) {
+  var url = URL.createObjectURL(new Blob([jpeg], { type: 'image/jpeg' }));
+  var img = $('peerVideo');
+  var old = call.lastUrl;
+  call.lastUrl = url;
+  img.onload = function () { if (old) URL.revokeObjectURL(old); };
+  img.src = url;
+  img.classList.remove('hidden');
+  $('peerHint').textContent = '';
+}
+
+function playAudio(bytes) {
+  var ctx = getAudioContext();
+  var samples = new Int16Array(bytes.byteLength >> 1);
+  new Uint8Array(samples.buffer).set(new Uint8Array(bytes, 0, samples.length * 2));
+  if (!samples.length) return;
+  var audio = ctx.createBuffer(1, samples.length, 48000);   // 浏览器会自动换算到声卡的采样率
+  var data = audio.getChannelData(0);
+  for (var i = 0; i < samples.length; i++) data[i] = samples[i] / 32768;
+  var node = ctx.createBufferSource();
+  node.buffer = audio;
+  node.connect(ctx.destination);
+  // 一段接一段排着播放；落后了就从现在开始，积压超过 0.4 秒就丢掉，避免延迟越来越大
+  var now = ctx.currentTime;
+  if (call.playTime < now + 0.05) call.playTime = now + 0.05;
+  if (call.playTime > now + 0.4) return;
+  node.start(call.playTime);
+  call.playTime += audio.duration;
+}
+
+// 我点了挂断
+function hangup() {
+  if (!call) return;
+  if (call.state !== 'ended') send({ cmd: 'call_end' });
+  closeCall();
+}
+
+// 通话结束（对方挂断、拒绝、断线等）：显示原因，1.5 秒后关闭
+function endCall(reason) {
+  closeIncomingCall();
+  if (!call || call.state === 'ended') return;
+  stopMedia();
+  call.state = 'ended';
+  $('callStatus').textContent = reason || '通话已结束';
+  $('cameraButton').disabled = true;
+  $('micButton').disabled = true;
+  $('hangupButton').textContent = '关闭';
+  var c = call;
+  setTimeout(function () { if (call === c) closeCall(); }, 1500);
+}
+
+function stopMedia() {
+  clearTimeout(call.ringTimer);
+  clearInterval(call.timer);
+  clearInterval(call.clock);
+  if (call.processor) { call.processor.onaudioprocess = null; call.processor.disconnect(); }
+  if (call.source) call.source.disconnect();
+  if (call.stream) stopStream(call.stream);
+  if (call.lastUrl) URL.revokeObjectURL(call.lastUrl);
+  call.processor = call.source = call.stream = null;
+  call.lastUrl = '';
+  $('myVideo').srcObject = null;
+}
+
+function closeCall() {
+  if (call.state !== 'ended') stopMedia();
+  call = null;
+  $('callBox').classList.add('hidden');
+  $('peerVideo').removeAttribute('src');
+  if (current) updateHeader();
+}
+
+// ---------------------------------------------------------------- 聊天消息
+
+function sendClicked() {
+  if (!current) return;
+  var text = $('input').value.trim();
+  if (!text) return;
+  if (!socket || socket.readyState !== WebSocket.OPEN) {
+    $('sendMessage').textContent = '未连接服务器，发送失败';
+    return;
+  }
+  send({ cmd: 'send_msg', to: current, text: text });
+  // 服务器保存后会把消息发回来（cmd = msg），那时再显示
+  $('input').value = '';
+  $('sendMessage').textContent = '';
+}
+
+function receiveMessage(msg) {
+  var other = msg.from === me ? msg.to : msg.from;
+  var c = contacts[other];
+  if (!c || c.messages[msg.id]) return;
+  c.messages[msg.id] = msg;
+
+  if (other === current) {
+    appendBubble(msg);
+  } else if (msg.from !== me) {
+    setUnread(other, c.unread + 1);
+  }
+}
+
+function receiveHistory(obj) {
+  var c = contacts[obj['with']];
+  if (!c) return;
+  for (var i = 0; i < obj.messages.length; i++)
+    c.messages[obj.messages[i].id] = obj.messages[i];
+  c.historyLoaded = true;
+  if (obj['with'] === current) renderChat();
+}
+
+// 重新显示当前联系人的全部消息（按 id 从小到大）
+function renderChat() {
+  $('messages').innerHTML = '';
+  var list = contacts[current].messages;
+  var ids = Object.keys(list).map(Number).sort(function (a, b) { return a - b; });
+  for (var i = 0; i < ids.length; i++)
+    appendBubble(list[ids[i]]);
+}
+
+function pad(n) { return n < 10 ? '0' + n : String(n); }
+
+function formatTime(ms) {
+  var d = new Date(ms);
+  return pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+
+// 加一个气泡：我发的靠右，对方发的靠左。文字一律用 textContent，防止注入 HTML
+function appendBubble(msg) {
+  var mine = msg.from === me;
+  var div = document.createElement('div');
+  div.className = 'msg' + (mine ? ' mine' : '');
+  var info = document.createElement('div');
+  info.className = 'info';
+  info.textContent = (mine ? myNick : contacts[current].nick) + '  ' + formatTime(msg.time);
+  var bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  if (msg.kind === 'file')
+    fillFileBubble(bubble, msg);
+  else
+    bubble.textContent = msg.text;
+  div.appendChild(info);
+  div.appendChild(bubble);
+
+  var box = $('messages');
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+// ---------------------------------------------------------------- 文件
+
+function extOf(name) {
+  var dot = name.lastIndexOf('.');
+  return dot < 0 ? '' : name.substring(dot + 1).toLowerCase();
+}
+// 浏览器能直接播放的格式（mkv、avi 等浏览器放不了，只能下载）
+function isWebVideo(name) { return ['mp4', 'm4v', 'webm', 'mov'].indexOf(extOf(name)) >= 0; }
+function isWebAudio(name) { return ['mp3', 'm4a', 'aac', 'wav', 'ogg', 'oga', 'opus', 'flac'].indexOf(extOf(name)) >= 0; }
+
+function sizeText(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  if (bytes < 1024 * 1024 * 1024) return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+  return (bytes / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+}
+
+// 文件的下载地址：/file/哈希?t=令牌&name=文件名（dl=1 表示另存为，不在浏览器里打开）
+function fileUrl(msg, download) {
+  return '/file/' + msg.file + '?t=' + encodeURIComponent(fileToken) +
+         '&name=' + encodeURIComponent(msg.text) + (download ? '&dl=1' : '');
+}
+
+function isImage(name) { return ['jpg', 'jpeg', 'png', 'webp', 'bmp', 'gif'].indexOf(extOf(name)) >= 0; }
+
+function formatDuration(seconds) {
+  seconds = Math.floor(seconds || 0);
+  return pad(Math.floor(seconds / 60)) + ':' + pad(seconds % 60);
+}
+
+// 文件消息（和电脑客户端摆放一样）：
+//   图片：缩略图，点击打开查看 / 编辑；视频：封面卡片（第一帧 + ▶ + 时长），点击用 WebGL 播放窗口播放；
+//   音频：浏览器自带的播放条；其他：文件名、大小、打开 / 下载
+function fillFileBubble(bubble, msg) {
+  var name = msg.text;
+  if (isImage(name) && msg.size <= 20 * 1024 * 1024) {
+    var img = document.createElement('img');
+    img.className = 'chat-img';
+    img.loading = 'lazy';
+    img.alt = name;
+    img.src = fileUrl(msg, false);
+    img.onclick = function () { openImageFromMessage(msg); };
+    bubble.appendChild(img);
+  } else if (isWebVideo(name)) {
+    var card = document.createElement('div');
+    card.className = 'video-card';
+    var cover = document.createElement('video');
+    cover.muted = true;
+    cover.playsInline = true;
+    cover.preload = 'metadata';               // 只下载开头一点，显示第一帧和时长
+    cover.src = fileUrl(msg, false) + '#t=0.1';
+    var time = document.createElement('span');
+    time.className = 'time';
+    time.textContent = sizeText(msg.size);
+    cover.onloadedmetadata = function () { time.textContent = formatDuration(cover.duration); };
+    var play = document.createElement('span');
+    play.className = 'play';
+    card.appendChild(cover);
+    card.appendChild(play);
+    card.appendChild(time);
+    card.onclick = function () { openPlayer(msg); };
+    bubble.appendChild(card);
+  } else if (isWebAudio(name)) {
+    var audio = document.createElement('audio');
+    audio.controls = true;
+    audio.preload = 'none';
+    audio.src = fileUrl(msg, false);
+    bubble.appendChild(audio);
+  }
+  var info = document.createElement('div');
+  info.className = 'file-info';
+  var title = document.createElement('div');
+  title.className = 'file-name';
+  title.textContent = name;
+  var preview = bubble.firstChild !== null;
+  info.textContent = (preview ? name + ' · ' : '文件 · ') + sizeText(msg.size);
+  var links = document.createElement('div');
+  links.className = 'file-links';
+  if (!preview) {
+    var open = document.createElement('a');
+    open.href = fileUrl(msg, false);
+    open.target = '_blank';
+    open.textContent = '打开';
+    links.appendChild(open);
+  }
+  var save = document.createElement('a');
+  save.href = fileUrl(msg, true);
+  save.textContent = '下载';
+  links.appendChild(save);
+  if (!preview) bubble.appendChild(title);
+  bubble.appendChild(info);
+  bubble.appendChild(links);
+}
+
+// ---------------------------------------------------------------- WebGL 播放窗口
+// 浏览器解码视频（<video>），每一帧用 texImage2D 传给 WebGL，片段着色器里做滤镜。
+// 和电脑客户端一样直接用 WebGL 的原始函数：createShader / shaderSource / compileShader / createProgram …
+
+var SHADER_PRESETS = [
+  ['原画', 'vec4 effect(vec2 uv) {\n    return vec4(videoColor(uv), 1.0);\n}\n'],
+  ['黑白', 'vec4 effect(vec2 uv) {\n    vec3 c = videoColor(uv);\n    float gray = dot(c, vec3(0.299, 0.587, 0.114));\n    return vec4(vec3(gray), 1.0);\n}\n'],
+  ['怀旧', 'vec4 effect(vec2 uv) {\n    vec3 c = videoColor(uv);\n    vec3 sepia = vec3(dot(c, vec3(0.393, 0.769, 0.189)),\n                      dot(c, vec3(0.349, 0.686, 0.168)),\n                      dot(c, vec3(0.272, 0.534, 0.131)));\n    return vec4(min(sepia, 1.0), 1.0);\n}\n'],
+  ['反色', 'vec4 effect(vec2 uv) {\n    return vec4(1.0 - videoColor(uv), 1.0);\n}\n'],
+  ['暖色', 'vec4 effect(vec2 uv) {\n    vec3 c = videoColor(uv);\n    return vec4(clamp(c * vec3(1.12, 1.02, 0.85), 0.0, 1.0), 1.0);\n}\n'],
+  ['冷色', 'vec4 effect(vec2 uv) {\n    vec3 c = videoColor(uv);\n    return vec4(clamp(c * vec3(0.88, 1.0, 1.15), 0.0, 1.0), 1.0);\n}\n'],
+  ['锐化', 'vec4 effect(vec2 uv) {\n    vec3 c = videoColor(uv) * 5.0\n           - videoColor(uv + vec2(uTexel.x, 0.0)) - videoColor(uv - vec2(uTexel.x, 0.0))\n           - videoColor(uv + vec2(0.0, uTexel.y)) - videoColor(uv - vec2(0.0, uTexel.y));\n    return vec4(clamp(c, 0.0, 1.0), 1.0);\n}\n'],
+  ['模糊', 'vec4 effect(vec2 uv) {\n    vec3 sum = vec3(0.0);\n    for (int x = -2; x <= 2; x++)\n        for (int y = -2; y <= 2; y++)\n            sum += videoColor(uv + vec2(float(x), float(y)) * uTexel * 1.5);\n    return vec4(sum / 25.0, 1.0);\n}\n'],
+  ['边缘', 'float gray(vec2 uv) {\n    return dot(videoColor(uv), vec3(0.299, 0.587, 0.114));\n}\nvec4 effect(vec2 uv) {\n    vec2 t = uTexel;\n    float gx = gray(uv + vec2(t.x, -t.y)) + 2.0 * gray(uv + vec2(t.x, 0.0)) + gray(uv + t)\n             - gray(uv - t) - 2.0 * gray(uv - vec2(t.x, 0.0)) - gray(uv + vec2(-t.x, t.y));\n    float gy = gray(uv + vec2(-t.x, t.y)) + 2.0 * gray(uv + vec2(0.0, t.y)) + gray(uv + t)\n             - gray(uv - t) - 2.0 * gray(uv - vec2(0.0, t.y)) - gray(uv + vec2(t.x, -t.y));\n    return vec4(vec3(length(vec2(gx, gy))), 1.0);\n}\n'],
+  ['浮雕', 'vec4 effect(vec2 uv) {\n    vec3 c = videoColor(uv - uTexel) - videoColor(uv + uTexel);\n    float g = dot(c, vec3(0.299, 0.587, 0.114)) + 0.5;\n    return vec4(vec3(g), 1.0);\n}\n'],
+  ['像素化', 'vec4 effect(vec2 uv) {\n    vec2 block = uTexel * 12.0;\n    vec2 center = (floor(uv / block) + 0.5) * block;\n    return vec4(videoColor(center), 1.0);\n}\n'],
+  ['暗角', 'vec4 effect(vec2 uv) {\n    vec3 c = videoColor(uv);\n    float d = distance(uv, vec2(0.5));\n    return vec4(c * smoothstep(0.85, 0.35, d), 1.0);\n}\n'],
+  ['波浪（动画）', 'vec4 effect(vec2 uv) {\n    uv.x += sin(uv.y * 25.0 + uTime * 4.0) * 0.006;\n    return vec4(videoColor(uv), 1.0);\n}\n']
+];
+var VERTEX_SHADER =
+  'attribute vec2 aPos;\nattribute vec2 aTex;\nvarying vec2 vTex;\n' +
+  'void main() {\n    gl_Position = vec4(aPos, 0.0, 1.0);\n    vTex = aTex;\n}\n';
+var FRAGMENT_HEADER =
+  'precision mediump float;\nuniform sampler2D uVideo;\nuniform vec2 uTexel;\nuniform float uTime;\nvarying vec2 vTex;\n' +
+  'vec3 videoColor(vec2 uv) {\n    return texture2D(uVideo, uv).rgb;\n}\n';
+var FRAGMENT_FOOTER = '\nvoid main() {\n    gl_FragColor = effect(vTex);\n}\n';
+
+var gl = null;            // WebGL 上下文（第一次打开播放窗口时创建，之后一直用）
+var glProgram = null;
+var glTexture = null;
+var glBuffer = null;
+var glUniforms = {};
+var shaderCode = SHADER_PRESETS[0][1];
+var playerFrame = 0;      // requestAnimationFrame 的编号
+
+function compileShader(type, source) {
+  var shader = gl.createShader(type);
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    var log = gl.getShaderInfoLog(shader);
+    gl.deleteShader(shader);
+    throw log;
+  }
+  return shader;
+}
+
+// 编译、链接着色器程序；出错时抛出错误信息（行号换算成用户代码里的行号），原来的程序继续用
+function buildProgram(code) {
+  var headerLines = FRAGMENT_HEADER.split('\n').length - 1;
+  var vertex = null, fragment = null;
+  try {
+    vertex = compileShader(gl.VERTEX_SHADER, VERTEX_SHADER);
+    fragment = compileShader(gl.FRAGMENT_SHADER, FRAGMENT_HEADER + code + FRAGMENT_FOOTER);
+  } catch (log) {
+    if (vertex) gl.deleteShader(vertex);
+    throw String(log).replace(/(ERROR: \d+:)(\d+)/g, function (all, head, line) {
+      return head + (Number(line) - headerLines);
+    });
+  }
+  var program = gl.createProgram();
+  gl.attachShader(program, vertex);
+  gl.attachShader(program, fragment);
+  gl.bindAttribLocation(program, 0, 'aPos');
+  gl.bindAttribLocation(program, 1, 'aTex');
+  gl.linkProgram(program);
+  gl.deleteShader(vertex);
+  gl.deleteShader(fragment);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    var error = gl.getProgramInfoLog(program);
+    gl.deleteProgram(program);
+    throw error;
+  }
+  if (glProgram) gl.deleteProgram(glProgram);
+  glProgram = program;
+  glUniforms = {
+    video: gl.getUniformLocation(program, 'uVideo'),
+    texel: gl.getUniformLocation(program, 'uTexel'),
+    time: gl.getUniformLocation(program, 'uTime')
+  };
+}
+
+function initWebGL() {
+  if (gl) return true;
+  var canvas = $('playerCanvas');
+  gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+  if (!gl) return false;
+  glBuffer = gl.createBuffer();
+  glTexture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, glTexture);
+  // 视频尺寸不一定是 2 的幂，WebGL 1 里只能用 CLAMP_TO_EDGE、不用 mipmap
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  buildProgram(shaderCode);
+  setTransform(0);
+  return true;
+}
+
+// 画面翻转 / 旋转：改四个顶点对应的纹理坐标。
+// 每个顶点 4 个数：位置 x、y，纹理坐标 u、v（视频第一行在纹理 v = 0）
+function setTransform(mode) {
+  var corners = [[-1, -1, 0, 1], [1, -1, 1, 1], [-1, 1, 0, 0], [1, 1, 1, 0]];  // 左下、右下、左上、右上
+  var data = [];
+  for (var i = 0; i < 4; i++) {
+    var u = corners[i][2], v = corners[i][3], su = u, sv = v;
+    if (mode === 1) su = 1 - u;                    // 水平翻转
+    else if (mode === 2) sv = 1 - v;               // 垂直翻转
+    else if (mode === 3) { su = v; sv = 1 - u; }   // 顺时针 90°
+    else if (mode === 4) { su = 1 - v; sv = u; }   // 逆时针 90°
+    else if (mode === 5) { su = 1 - u; sv = 1 - v; }
+    data.push(corners[i][0], corners[i][1], su, sv);
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, glBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+}
+
+function drawFrame() {
+  playerFrame = requestAnimationFrame(drawFrame);
+  var video = $('playerVideo');
+  updatePlayTime();
+  if (!gl || video.readyState < 2 || !video.videoWidth) return;
+  var canvas = $('playerCanvas');
+  var rotated = Number($('transformSelect').value) === 3 || Number($('transformSelect').value) === 4;
+  var w = rotated ? video.videoHeight : video.videoWidth;
+  var h = rotated ? video.videoWidth : video.videoHeight;
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  gl.viewport(0, 0, w, h);
+  gl.useProgram(glProgram);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, glTexture);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, video);   // 当前这一帧传给 GPU
+  gl.uniform1i(glUniforms.video, 0);
+  gl.uniform2f(glUniforms.texel, 1 / video.videoWidth, 1 / video.videoHeight);
+  gl.uniform1f(glUniforms.time, video.currentTime);
+  gl.bindBuffer(gl.ARRAY_BUFFER, glBuffer);
+  gl.enableVertexAttribArray(0);
+  gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 16, 0);
+  gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 16, 8);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+
+function updatePlayTime() {
+  var video = $('playerVideo');
+  var duration = isFinite(video.duration) ? video.duration : 0;
+  $('playTime').textContent = formatDuration(video.currentTime) + ' / ' + formatDuration(duration);
+  if (duration > 0 && !$('seekRange').dragging)
+    $('seekRange').value = Math.round(video.currentTime / duration * 1000);
+  $('playButton').textContent = video.paused ? '播放' : '暂停';
+}
+
+function openPlayer(msg) {
+  var video = $('playerVideo');
+  $('playerTitle').textContent = msg.text;
+  $('playerBox').classList.remove('hidden');
+  var webgl = false;
+  try { webgl = initWebGL(); } catch (e) { webgl = false; }
+  // 没有 WebGL：直接显示 video，用浏览器自带的控制条
+  $('playerCanvas').classList.toggle('hidden', !webgl);
+  video.classList.toggle('hidden', webgl);
+  video.controls = !webgl;
+  $('filterBar').classList.toggle('hidden', !webgl);
+  if (!webgl) $('shaderPanel').classList.add('hidden');
+  $('playerNote').textContent = webgl ? 'WebGL 渲染' : '';
+  video.src = fileUrl(msg, false);
+  video.play().catch(function () {});
+  cancelAnimationFrame(playerFrame);
+  playerFrame = requestAnimationFrame(drawFrame);
+}
+
+function closePlayer() {
+  var video = $('playerVideo');
+  video.pause();
+  video.removeAttribute('src');
+  video.load();                 // 停止下载
+  cancelAnimationFrame(playerFrame);
+  $('playerBox').classList.add('hidden');
+}
+
+function applyShader(code) {
+  try {
+    buildProgram(code);
+    shaderCode = code;
+    $('shaderMessage').textContent = '已应用';
+    $('shaderMessage').className = 'note';
+    var preset = -1;
+    for (var i = 0; i < SHADER_PRESETS.length; i++) if (SHADER_PRESETS[i][1] === code) preset = i;
+    $('filterSelect').value = preset < 0 ? 'custom' : String(preset);
+    return true;
+  } catch (error) {
+    $('shaderMessage').textContent = '编译失败，继续使用原来的滤镜：\n' + error;
+    $('shaderMessage').className = 'note error';
+    return false;
+  }
+}
+
+// ---------------------------------------------------------------- 图片查看 / 编辑
+// 全部用 canvas：旋转、翻转、裁剪就是把图按新的方式画到一个新 canvas 上；
+// 效果用 getImageData 逐个像素改；最后 toBlob 转成 JPG / PNG / WEBP
+
+var editor = null;   // { name, file（原文件）, image（当前 canvas）, original, history, to, crop }
+
+function canvasOf(width, height) {
+  var c = document.createElement('canvas');
+  c.width = width;
+  c.height = height;
+  return c;
+}
+
+function openImageEditor(file, name, to) {
+  var url = URL.createObjectURL(file);
+  var img = new Image();
+  img.onload = function () {
+    URL.revokeObjectURL(url);
+    var c = canvasOf(img.naturalWidth, img.naturalHeight);
+    c.getContext('2d').drawImage(img, 0, 0);
+    editor = { name: name, file: file, image: c, original: c, history: [], to: to, crop: null };
+    $('imageTitle').textContent = name;
+    var ext = extOf(name) === 'jpeg' ? 'jpg' : extOf(name);
+    $('formatSelect').value = ['jpg', 'png', 'webp'].indexOf(ext) >= 0 ? ext : 'jpg';
+    $('sizeSelect').value = '0';
+    $('qualityRange').value = 85;
+    $('imageSend').classList.toggle('hidden', !to);
+    $('imageSend').textContent = to && contacts[to] ? '发送给 ' + contacts[to].nick : '发送';
+    $('imageBox').classList.remove('hidden');
+    showEditImage();
+  };
+  img.onerror = function () {
+    URL.revokeObjectURL(url);
+    setSendMessage('无法打开图片 ' + name, true);
+  };
+  img.src = url;
+}
+
+// 点聊天里的图片：先下载成 Blob（同一个网站，canvas 可以读像素），再打开编辑窗口
+function openImageFromMessage(msg) {
+  fetch(fileUrl(msg, false)).then(function (r) {
+    if (!r.ok) throw new Error();
+    return r.blob();
+  }).then(function (blob) {
+    openImageEditor(blob, msg.text, current);
+  }).catch(function () {
+    setSendMessage('图片下载失败', true);
+  });
+}
+
+function showEditImage() {
+  var src = editor.image;
+  var view = $('editCanvas');
+  view.width = src.width;
+  view.height = src.height;
+  view.getContext('2d').drawImage(src, 0, 0);
+  editor.crop = null;
+  $('cropBox').classList.add('hidden');
+  $('cropButton').disabled = true;
+  $('undoButton').disabled = editor.history.length === 0;
+  $('resetButton').disabled = editor.history.length === 0;
+  updateImageInfo();
+}
+
+function applyEdit(canvas) {
+  editor.history.push(editor.image);
+  editor.image = canvas;
+  showEditImage();
+}
+
+function rotateImage(clockwise) {
+  var src = editor.image;
+  var c = canvasOf(src.height, src.width);
+  var ctx = c.getContext('2d');
+  ctx.translate(c.width / 2, c.height / 2);
+  ctx.rotate(clockwise ? Math.PI / 2 : -Math.PI / 2);
+  ctx.drawImage(src, -src.width / 2, -src.height / 2);
+  applyEdit(c);
+}
+
+function flipImage(horizontal) {
+  var src = editor.image;
+  var c = canvasOf(src.width, src.height);
+  var ctx = c.getContext('2d');
+  ctx.translate(horizontal ? c.width : 0, horizontal ? 0 : c.height);
+  ctx.scale(horizontal ? -1 : 1, horizontal ? 1 : -1);
+  ctx.drawImage(src, 0, 0);
+  applyEdit(c);
+}
+
+function effectImage(kind) {
+  var src = editor.image;
+  var c = canvasOf(src.width, src.height);
+  var ctx = c.getContext('2d');
+  ctx.drawImage(src, 0, 0);
+  var data = ctx.getImageData(0, 0, c.width, c.height);
+  var p = data.data;
+  for (var i = 0; i < p.length; i += 4) {
+    var r = p[i], g = p[i + 1], b = p[i + 2];
+    if (kind === 'gray') {
+      r = g = b = 0.299 * r + 0.587 * g + 0.114 * b;
+    } else if (kind === 'sepia') {
+      var nr = 0.393 * r + 0.769 * g + 0.189 * b, ng = 0.349 * r + 0.686 * g + 0.168 * b;
+      b = 0.272 * r + 0.534 * g + 0.131 * b; r = nr; g = ng;
+    } else if (kind === 'bright') {
+      r = r * 1.1 + 20; g = g * 1.1 + 20; b = b * 1.1 + 20;
+    } else if (kind === 'invert') {
+      r = 255 - r; g = 255 - g; b = 255 - b;
+    }
+    p[i] = r; p[i + 1] = g; p[i + 2] = b;   // Uint8ClampedArray 会自动限制在 0-255
+  }
+  ctx.putImageData(data, 0, 0);
+  applyEdit(c);
+}
+
+function cropImage() {
+  var r = editor.crop;
+  if (!r) return;
+  var c = canvasOf(r.w, r.h);
+  c.getContext('2d').drawImage(editor.image, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h);
+  applyEdit(c);
+}
+
+// 鼠标 / 手指在图上拖出裁剪框（pointer 事件同时支持鼠标和触摸）
+var cropStart = null;
+function cropPoint(e) {
+  var rect = $('editCanvas').getBoundingClientRect();
+  var x = (e.clientX - rect.left) / rect.width * editor.image.width;
+  var y = (e.clientY - rect.top) / rect.height * editor.image.height;
+  return { x: Math.max(0, Math.min(editor.image.width, x)), y: Math.max(0, Math.min(editor.image.height, y)) };
+}
+function showCropBox() {
+  var r = editor.crop, canvas = $('editCanvas'), box = $('cropBox');
+  if (!r) { box.classList.add('hidden'); return; }
+  var scale = canvas.clientWidth / editor.image.width;
+  box.style.left = (canvas.offsetLeft + r.x * scale) + 'px';
+  box.style.top = (canvas.offsetTop + r.y * scale) + 'px';
+  box.style.width = (r.w * scale) + 'px';
+  box.style.height = (r.h * scale) + 'px';
+  box.classList.remove('hidden');
+}
+$('editCanvas').onpointerdown = function (e) {
+  if (!editor) return;
+  e.preventDefault();
+  $('editCanvas').setPointerCapture(e.pointerId);
+  cropStart = cropPoint(e);
+  editor.crop = null;
+  showCropBox();
+};
+$('editCanvas').onpointermove = function (e) {
+  if (!cropStart) return;
+  var p = cropPoint(e);
+  editor.crop = {
+    x: Math.round(Math.min(p.x, cropStart.x)), y: Math.round(Math.min(p.y, cropStart.y)),
+    w: Math.round(Math.abs(p.x - cropStart.x)), h: Math.round(Math.abs(p.y - cropStart.y))
+  };
+  showCropBox();
+};
+$('editCanvas').onpointerup = $('editCanvas').onpointercancel = function () {
+  cropStart = null;
+  if (editor && editor.crop && (editor.crop.w < 4 || editor.crop.h < 4)) editor.crop = null;  // 太小当作点了一下
+  showCropBox();
+  $('cropButton').disabled = !(editor && editor.crop);
+};
+
+function unchangedImage() {
+  var ext = extOf(editor.name) === 'jpeg' ? 'jpg' : extOf(editor.name);
+  return editor.history.length === 0 && $('sizeSelect').value === '0' &&
+         $('formatSelect').value === ext && Number($('qualityRange').value) === 85;
+}
+
+// 按选择的尺寸、格式、质量输出，callback(blob, 扩展名)
+function exportImage(callback) {
+  var src = editor.image;
+  var maxSide = Number($('sizeSelect').value);
+  var scale = maxSide && Math.max(src.width, src.height) > maxSide ? maxSide / Math.max(src.width, src.height) : 1;
+  var c = canvasOf(Math.round(src.width * scale), Math.round(src.height * scale));
+  var ctx = c.getContext('2d');
+  var ext = $('formatSelect').value;
+  if (ext === 'jpg') {               // JPG 没有透明，透明的地方填白色
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, c.width, c.height);
+  }
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(src, 0, 0, c.width, c.height);
+  var type = ext === 'jpg' ? 'image/jpeg' : 'image/' + ext;
+  c.toBlob(function (blob) {
+    if (blob && blob.type !== type) ext = 'png';   // 有的浏览器（Safari）不会编码 WEBP，会给 PNG
+    callback(blob, ext, c);
+  }, type, Number($('qualityRange').value) / 100);
+}
+
+var infoTimer = null;
+function updateImageInfo() {
+  var lossy = $('formatSelect').value !== 'png';
+  $('qualityLabel').classList.toggle('hidden', !lossy);
+  $('qualityRange').classList.toggle('hidden', !lossy);
+  $('qualityLabel').textContent = '质量 ' + $('qualityRange').value;
+  clearTimeout(infoTimer);
+  infoTimer = setTimeout(function () {
+    if (!editor) return;
+    if (unchangedImage()) {
+      $('imageInfo').textContent = editor.image.width + ' × ' + editor.image.height + ' · ' + sizeText(editor.file.size) + '（原图）';
+      return;
+    }
+    exportImage(function (blob, ext, c) {
+      if (blob) $('imageInfo').textContent = c.width + ' × ' + c.height + ' · 约 ' + sizeText(blob.size) + ' ' + ext.toUpperCase();
+    });
+  }, 250);
+}
+
+function outputName(ext) {
+  var dot = editor.name.lastIndexOf('.');
+  return (dot > 0 ? editor.name.substring(0, dot) : editor.name) + '.' + ext;
+}
+
+function downloadImage() {
+  exportImage(function (blob, ext) {
+    if (!blob) return;
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(unchangedImage() ? editor.file : blob);
+    a.download = outputName(ext);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
+  });
+}
+
+function sendImage() {
+  var e = editor;
+  if (!e || !e.to) return;
+  if (unchangedImage()) {       // 没改：发原文件，不重新压缩
+    uploadQueue.push({ to: e.to, file: new File([e.file], e.name, { type: e.file.type }) });
+    closeImageEditor();
+    uploadNext();
+    return;
+  }
+  exportImage(function (blob, ext) {
+    if (!blob) { setSendMessage('图片转换失败', true); return; }
+    uploadQueue.push({ to: e.to, file: new File([blob], outputName(ext), { type: blob.type }) });
+    closeImageEditor();
+    uploadNext();
+  });
+}
+
+function closeImageEditor() {
+  editor = null;
+  $('imageBox').classList.add('hidden');
+}
+
+// 选好图片（或粘贴截图）：GIF 直接发送（编辑会丢掉动画），其他先打开编辑窗口
+function pickImage(file) {
+  if (!current || !file) return;
+  if (extOf(file.name) === 'gif') { sendFiles([file]); return; }
+  openImageEditor(file, file.name || '图片.png', current);
+}
+
+function setSendMessage(text, isError) {
+  $('sendMessage').textContent = text;
+  $('sendMessage').className = isError ? 'error' : 'muted';
+}
+
+// 选好（或拖进来）文件后加入队列，一个一个上传
+function sendFiles(list) {
+  if (!current || !list) return;
+  for (var i = 0; i < list.length; i++) {
+    var file = list[i];
+    if (file.size === 0) { setSendMessage('不能发送空文件', true); continue; }
+    if (file.size > MAX_FILE) { setSendMessage(file.name + ' 太大了，最大 1GB', true); continue; }
+    uploadQueue.push({ to: current, file: file });
+  }
+  uploadNext();
+}
+
+// 上传：PUT /upload?t=令牌&name=文件名，服务器返回哈希；再用 send_msg 发文件消息。
+// 服务器按哈希存文件，别人发过的同一个文件不会再存一份
+function uploadNext() {
+  if (uploading || uploadQueue.length === 0) return;
+  uploading = true;
+  var item = uploadQueue.shift();
+  var name = item.file.name;
+  var xhr = new XMLHttpRequest();   // 用 XMLHttpRequest 是因为它能显示上传进度
+  xhr.open('PUT', '/upload?t=' + encodeURIComponent(fileToken) + '&name=' + encodeURIComponent(name));
+  xhr.upload.onprogress = function (e) {
+    if (e.lengthComputable)
+      setSendMessage('正在发送 ' + name + '  ' + Math.floor(e.loaded * 100 / e.total) + '%', false);
+  };
+  xhr.onload = function () {
+    if (xhr.status === 200) {
+      var result = JSON.parse(xhr.responseText);
+      send({ cmd: 'send_msg', to: item.to, kind: 'file', file: result.hash, name: name });
+      setSendMessage('', false);
+    } else {
+      setSendMessage(name + ' 发送失败：' + xhr.responseText, true);
+    }
+    uploading = false;
+    uploadNext();
+  };
+  xhr.onerror = function () {
+    setSendMessage(name + ' 发送失败：网络错误', true);
+    uploading = false;
+    uploadNext();
+  };
+  xhr.send(item.file);
+}
+
+// ---------------------------------------------------------------- 按钮和按键
+
+$('loginButton').onclick = function () { submit(false); };
+$('registerButton').onclick = function () { submit(true); };
+$('passwordInput').onkeydown = function (e) { if (e.key === 'Enter') submit(false); };
+$('logoutButton').onclick = logout;
+$('addButton').onclick = addContactClicked;
+$('addInput').onkeydown = function (e) { if (e.key === 'Enter') addContactClicked(); };
+$('sendButton').onclick = sendClicked;
+$('fileButton').onclick = function () { $('fileInput').click(); };
+$('fileInput').onchange = function () {
+  sendFiles($('fileInput').files);
+  $('fileInput').value = '';   // 清空，下次选同一个文件也能触发
+};
+// 把文件拖到聊天记录里发送
+$('messages').ondragover = function (e) { e.preventDefault(); $('messages').classList.add('drop'); };
+$('messages').ondragleave = function () { $('messages').classList.remove('drop'); };
+$('messages').ondrop = function (e) {
+  e.preventDefault();
+  $('messages').classList.remove('drop');
+  sendFiles(e.dataTransfer.files);
+};
+$('imageButton').onclick = function () { $('imageInput').click(); };
+$('imageInput').onchange = function () {
+  pickImage($('imageInput').files[0]);
+  $('imageInput').value = '';
+};
+// 输入框里粘贴截图：打开图片编辑窗口
+$('input').onpaste = function (e) {
+  var items = e.clipboardData ? e.clipboardData.items : [];
+  for (var i = 0; i < items.length; i++) {
+    if (items[i].kind === 'file' && items[i].type.indexOf('image/') === 0) {
+      e.preventDefault();
+      var file = items[i].getAsFile();
+      var stamp = new Date().toISOString().replace(/[-:T]/g, '').substring(0, 14);
+      pickImage(new File([file], '截图_' + stamp + '.png', { type: file.type }));
+      return;
+    }
+  }
+};
+// 播放窗口
+for (var p = 0; p < SHADER_PRESETS.length; p++) {
+  var option = document.createElement('option');
+  option.value = String(p);
+  option.textContent = SHADER_PRESETS[p][0];
+  $('filterSelect').appendChild(option);
+}
+$('filterSelect').insertAdjacentHTML('beforeend', '<option value="custom" disabled>自定义</option>');
+$('filterSelect').onchange = function () {
+  var code = SHADER_PRESETS[Number($('filterSelect').value)][1];
+  $('shaderCode').value = code;
+  applyShader(code);
+};
+$('transformSelect').onchange = function () { setTransform(Number($('transformSelect').value)); };
+$('shaderButton').onclick = function () {
+  $('shaderCode').value = shaderCode;
+  $('shaderMessage').textContent = '';
+  $('shaderPanel').classList.toggle('hidden');
+};
+$('shaderApply').onclick = function () { applyShader($('shaderCode').value); };
+$('playerClose').onclick = closePlayer;
+$('playButton').onclick = function () {
+  var video = $('playerVideo');
+  if (video.paused) video.play().catch(function () {}); else video.pause();
+};
+$('playerCanvas').onclick = $('playButton').onclick;
+$('seekRange').oninput = function () { $('seekRange').dragging = true; };
+$('seekRange').onchange = function () {
+  var video = $('playerVideo');
+  if (isFinite(video.duration)) video.currentTime = $('seekRange').value / 1000 * video.duration;
+  $('seekRange').dragging = false;
+};
+$('volumeRange').oninput = function () { $('playerVideo').volume = $('volumeRange').value / 100; };
+// 图片编辑窗口
+$('imageClose').onclick = closeImageEditor;
+$('rotateLeft').onclick = function () { rotateImage(false); };
+$('rotateRight').onclick = function () { rotateImage(true); };
+$('flipH').onclick = function () { flipImage(true); };
+$('flipV').onclick = function () { flipImage(false); };
+$('cropButton').onclick = cropImage;
+$('effectSelect').onchange = function () {
+  var kind = $('effectSelect').value;
+  $('effectSelect').value = '';
+  if (kind) effectImage(kind);
+};
+$('undoButton').onclick = function () {
+  if (!editor.history.length) return;
+  editor.image = editor.history.pop();
+  showEditImage();
+};
+$('resetButton').onclick = function () {
+  editor.history = [];
+  editor.image = editor.original;
+  showEditImage();
+};
+$('sizeSelect').onchange = $('formatSelect').onchange = $('qualityRange').oninput = updateImageInfo;
+$('imageDownload').onclick = downloadImage;
+$('imageSend').onclick = sendImage;
+window.addEventListener('resize', function () { if (editor) showCropBox(); });
+$('videoButton').onclick = videoClicked;
+$('acceptButton').onclick = function () { answerCall(true); };
+$('rejectButton').onclick = function () { answerCall(false); };
+$('cameraButton').onclick = toggleCamera;
+$('micButton').onclick = toggleMic;
+$('hangupButton').onclick = hangup;
+window.addEventListener('beforeunload', hangup);   // 关网页时挂断
+$('backButton').onclick = function () { $('chatPage').classList.remove('show-chat'); };
+$('input').onkeydown = function (e) {
+  // Enter 发送，Shift+Enter 换行（输入法正在选字时不发送）
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    sendClicked();
+  }
+};
+
+$('userInput').value = localStorage.getItem('linkchat.user') || '';
+if (loginToken && $('userInput').value) {
+  // 以前登录过、没有退出登录：直接进聊天页面，后台用令牌登录
+  me = $('userInput').value;
+  myNick = localStorage.getItem('linkchat.nick') || me;
+  showChat();
+  reconnect();
+} else if ($('userInput').value) {
+  $('passwordInput').focus();
+} else {
+  $('userInput').focus();
+}
+</script>
+</body>
+</html>

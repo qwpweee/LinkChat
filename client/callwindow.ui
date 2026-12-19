@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>CallWindow</class>
+ <widget class="QWidget" name="CallWindow">
+  <property name="geometry"><rect><x>0</x><y>0</y><width>760</width><height>620</height></rect></property>
+  <property name="minimumSize"><size><width>560</width><height>480</height></size></property>
+  <property name="windowTitle"><string>视频通话</string></property>
+  <layout class="QVBoxLayout" name="rootLayout" stretch="0,1">
+   <property name="spacing"><number>0</number></property>
+   <property name="leftMargin"><number>1</number></property>
+   <property name="topMargin"><number>1</number></property>
+   <property name="rightMargin"><number>1</number></property>
+   <property name="bottomMargin"><number>1</number></property>
+   <item>
+    <widget class="TitleBar" name="titleBar"/>
+   </item>
+   <item>
+   <layout class="QVBoxLayout" name="callLayout" stretch="0,1,0">
+   <property name="spacing"><number>10</number></property>
+   <property name="leftMargin"><number>14</number></property>
+   <property name="topMargin"><number>4</number></property>
+   <property name="rightMargin"><number>14</number></property>
+   <property name="bottomMargin"><number>14</number></property>
+   <item>
+    <layout class="QHBoxLayout" name="headerLayout" stretch="0,1">
+     <item>
+      <widget class="QLabel" name="peerName">
+       <property name="textFormat"><enum>Qt::PlainText</enum></property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="statusLabel">
+       <property name="textFormat"><enum>Qt::PlainText</enum></property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <widget class="QLabel" name="peerVideo">
+     <property name="sizePolicy"><sizepolicy hsizetype="Ignored" vsizetype="Ignored"><horstretch>0</horstretch><verstretch>0</verstretch></sizepolicy></property>
+     <property name="alignment"><set>Qt::AlignCenter</set></property>
+     <property name="textFormat"><enum>Qt::PlainText</enum></property>
+    </widget>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="bottomLayout" stretch="0,1,0,0,0,0,0">
+     <property name="spacing"><number>10</number></property>
+     <item>
+      <widget class="QLabel" name="localVideo">
+       <property name="minimumSize"><size><width>200</width><height>150</height></size></property>
+       <property name="maximumSize"><size><width>200</width><height>150</height></size></property>
+       <property name="alignment"><set>Qt::AlignCenter</set></property>
+       <property name="textFormat"><enum>Qt::PlainText</enum></property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="notice">
+       <property name="textFormat"><enum>Qt::PlainText</enum></property>
+       <property name="wordWrap"><bool>true</bool></property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QComboBox" name="effectCombo">
+       <property name="toolTip"><string>摄像头画面效果（OpenCV 处理，对方看到的也是处理后的画面）</string></property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="snapshotButton">
+       <property name="text"><string>截图</string></property>
+       <property name="toolTip"><string>截下对方的画面，可以编辑、保存或发送</string></property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="cameraButton">
+       <property name="text"><string>开启视频</string></property>
+       <property name="checkable"><bool>true</bool></property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="micButton">
+       <property name="text"><string>开启麦克风</string></property>
+       <property name="checkable"><bool>true</bool></property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="hangupButton">
+       <property name="text"><string>挂断</string></property>
+       <property name="danger" stdset="0"><bool>true</bool></property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+  </layout>
+   </item>
+  </layout>
+ </widget>
+ <customwidgets>
+  <customwidget>
+   <class>TitleBar</class>
+   <extends>QFrame</extends>
+   <header>titlebar.h</header>
+  </customwidget>
+ </customwidgets>
+ <resources/>
+ <connections/>
+</ui>

@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MainWindow</class>
+ <widget class="QWidget" name="MainWindow">
+  <property name="geometry"><rect><x>0</x><y>0</y><width>1000</width><height>680</height></rect></property>
+  <property name="minimumSize"><size><width>820</width><height>540</height></size></property>
+  <property name="windowTitle"><string>连线</string></property>
+  <layout class="QVBoxLayout" name="rootLayout" stretch="0,1">
+   <property name="spacing"><number>0</number></property>
+   <property name="leftMargin"><number>1</number></property>
+   <property name="topMargin"><number>1</number></property>
+   <property name="rightMargin"><number>1</number></property>
+   <property name="bottomMargin"><number>1</number></property>
+   <item>
+    <widget class="TitleBar" name="titleBar"/>
+   </item>
+   <item>
+   <layout class="QHBoxLayout" name="windowLayout" stretch="0,1">
+   <property name="spacing"><number>12</number></property>
+   <property name="leftMargin"><number>12</number></property>
+   <property name="topMargin"><number>2</number></property>
+   <property name="rightMargin"><number>12</number></property>
+   <property name="bottomMargin"><number>12</number></property>
+   <item>
+    <widget class="QFrame" name="sidebar">
+     <property name="minimumSize"><size><width>270</width><height>0</height></size></property>
+     <property name="maximumSize"><size><width>270</width><height>16777215</height></size></property>
+     <layout class="QVBoxLayout" name="sidebarLayout">
+      <property name="spacing"><number>10</number></property>
+      <item>
+       <layout class="QHBoxLayout" name="meLayout" stretch="1,0">
+        <item>
+         <widget class="QLabel" name="meLabel">
+          <property name="textFormat"><enum>Qt::PlainText</enum></property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="logoutButton">
+          <property name="text"><string>退出登录</string></property>
+         </widget>
+        </item>
+       </layout>
+      </item>
+      <item>
+       <layout class="QHBoxLayout" name="userLayout" stretch="1,0">
+        <item>
+         <widget class="QLabel" name="meUser">
+          <property name="textFormat"><enum>Qt::PlainText</enum></property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="fileDirButton">
+          <property name="text"><string>文件位置</string></property>
+         </widget>
+        </item>
+       </layout>
+      </item>
+      <item>
+       <widget class="QLabel" name="connectionStatus">
+        <property name="textFormat"><enum>Qt::PlainText</enum></property>
+        <property name="wordWrap"><bool>true</bool></property>
+       </widget>
+      </item>
+      <item>
+       <layout class="QHBoxLayout" name="addLayout" stretch="1,0">
+        <item>
+         <widget class="QLineEdit" name="addEdit">
+          <property name="placeholderText"><string>输入用户名添加联系人</string></property>
+          <property name="maxLength"><number>20</number></property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="addButton">
+          <property name="text"><string>添加</string></property>
+         </widget>
+        </item>
+       </layout>
+      </item>
+      <item>
+       <widget class="QLabel" name="addNotice">
+        <property name="textFormat"><enum>Qt::PlainText</enum></property>
+        <property name="wordWrap"><bool>true</bool></property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QListWidget" name="contactList">
+        <property name="horizontalScrollBarPolicy"><enum>Qt::ScrollBarAlwaysOff</enum></property>
+        <property name="spacing"><number>2</number></property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QFrame" name="chatPanel">
+     <layout class="QVBoxLayout" name="chatPanelLayout">
+      <item>
+       <widget class="QStackedWidget" name="stack">
+        <property name="currentIndex"><number>0</number></property>
+        <widget class="QWidget" name="emptyPage">
+         <layout class="QVBoxLayout" name="emptyLayout">
+          <item>
+           <widget class="QLabel" name="emptyLabel">
+            <property name="text"><string>选择左侧的联系人开始聊天</string></property>
+            <property name="alignment"><set>Qt::AlignCenter</set></property>
+           </widget>
+          </item>
+         </layout>
+        </widget>
+        <widget class="QWidget" name="chatPage">
+         <layout class="QVBoxLayout" name="chatLayout" stretch="0,1,0,0">
+          <property name="spacing"><number>10</number></property>
+          <property name="leftMargin"><number>0</number></property>
+          <property name="topMargin"><number>0</number></property>
+          <property name="rightMargin"><number>0</number></property>
+          <property name="bottomMargin"><number>0</number></property>
+          <item>
+           <layout class="QHBoxLayout" name="headerLayout" stretch="0,1,0">
+            <item>
+             <widget class="QLabel" name="peerName">
+              <property name="textFormat"><enum>Qt::PlainText</enum></property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QLabel" name="peerStatus">
+              <property name="textFormat"><enum>Qt::PlainText</enum></property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QPushButton" name="videoButton">
+              <property name="text"><string>视频通话</string></property>
+              <property name="primary" stdset="0"><bool>true</bool></property>
+             </widget>
+            </item>
+           </layout>
+          </item>
+          <item>
+           <widget class="QTextBrowser" name="messageView">
+            <property name="openLinks"><bool>false</bool></property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QTextEdit" name="inputEdit">
+            <property name="maximumSize"><size><width>16777215</width><height>110</height></size></property>
+            <property name="acceptRichText"><bool>false</bool></property>
+            <property name="placeholderText"><string>输入消息，Enter 发送，Shift+Enter 换行</string></property>
+           </widget>
+          </item>
+          <item>
+           <layout class="QHBoxLayout" name="sendLayout" stretch="1,0,0,0">
+            <item>
+             <widget class="QLabel" name="notice">
+              <property name="textFormat"><enum>Qt::PlainText</enum></property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QPushButton" name="imageButton">
+              <property name="text"><string>图片</string></property>
+              <property name="toolTip"><string>发送图片（可以先旋转、裁剪、换格式），也可以在输入框里 Ctrl+V 粘贴截图</string></property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QPushButton" name="fileButton">
+              <property name="text"><string>文件</string></property>
+              <property name="toolTip"><string>发送文件（视频、音频可以直接播放）</string></property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QPushButton" name="sendButton">
+              <property name="text"><string>发送</string></property>
+              <property name="primary" stdset="0"><bool>true</bool></property>
+             </widget>
+            </item>
+           </layout>
+          </item>
+         </layout>
+        </widget>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+  </layout>
+   </item>
+  </layout>
+ </widget>
+ <customwidgets>
+  <customwidget>
+   <class>TitleBar</class>
+   <extends>QFrame</extends>
+   <header>titlebar.h</header>
+  </customwidget>
+ </customwidgets>
+ <resources/>
+ <connections/>
+</ui>

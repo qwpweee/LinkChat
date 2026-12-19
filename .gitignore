@@ -1,0 +1,12 @@
+.DS_Store
+build*/
+cmake-build-*/
+*.user
+.qtcreator/
+.vscode/
+*.db
+*.db-*
+*.pem
+*.key
+.env
+files/

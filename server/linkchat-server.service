@@ -1,0 +1,22 @@
+[Unit]
+Description=LinkChat chat server (TLS)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# 数据库保存在 /var/lib/linkchat/linkchat.db
+# 5050：电脑客户端（TLS）；5051：网页版（浏览器打开 https://你的域名:5051）
+StateDirectory=linkchat
+
+# 证书：把下面两行的 chat.example.com 换成你的域名。
+# Let's Encrypt 的证书只有 root 能读，LoadCredential 会由 systemd（root）读出来，
+# 交给服务进程，服务器自动从 $CREDENTIALS_DIRECTORY 读取 cert.pem 和 key.pem。
+LoadCredential=cert.pem:/etc/letsencrypt/live/chat.example.com/fullchain.pem
+LoadCredential=key.pem:/etc/letsencrypt/live/chat.example.com/privkey.pem
+
+ExecStart=/usr/local/bin/LinkChatServer --port 5050 --web-port 5051 --db /var/lib/linkchat/linkchat.db
+Restart=on-failure
+DynamicUser=yes
+
+[Install]
+WantedBy=multi-user.target

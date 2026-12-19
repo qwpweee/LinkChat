@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>LoginDialog</class>
+ <widget class="QDialog" name="LoginDialog">
+  <property name="geometry"><rect><x>0</x><y>0</y><width>400</width><height>470</height></rect></property>
+  <property name="windowTitle"><string>连线 · 登录</string></property>
+  <layout class="QVBoxLayout" name="rootLayout" stretch="0,1">
+   <property name="spacing"><number>0</number></property>
+   <property name="leftMargin"><number>1</number></property>
+   <property name="topMargin"><number>1</number></property>
+   <property name="rightMargin"><number>1</number></property>
+   <property name="bottomMargin"><number>1</number></property>
+   <item>
+    <widget class="TitleBar" name="titleBar"/>
+   </item>
+   <item>
+   <layout class="QVBoxLayout" name="dialogLayout">
+   <property name="spacing"><number>12</number></property>
+   <property name="leftMargin"><number>24</number></property>
+   <property name="topMargin"><number>6</number></property>
+   <property name="rightMargin"><number>24</number></property>
+   <property name="bottomMargin"><number>24</number></property>
+   <item>
+    <widget class="QLabel" name="title">
+     <property name="text"><string>连线</string></property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="hint">
+     <property name="text"><string>登录后即可和联系人聊天、视频通话</string></property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QFrame" name="card">
+     <layout class="QFormLayout" name="formLayout">
+      <property name="horizontalSpacing"><number>12</number></property>
+      <property name="verticalSpacing"><number>10</number></property>
+      <item row="0" column="0">
+       <widget class="QLabel" name="serverLabel"><property name="text"><string>服务器</string></property></widget>
+      </item>
+      <item row="0" column="1">
+       <widget class="QLineEdit" name="serverEdit">
+        <property name="placeholderText"><string>服务器域名，例如 chat.example.com</string></property>
+       </widget>
+      </item>
+      <item row="1" column="0">
+       <widget class="QLabel" name="portLabel"><property name="text"><string>端口</string></property></widget>
+      </item>
+      <item row="1" column="1">
+       <widget class="QSpinBox" name="portEdit">
+        <property name="minimum"><number>1024</number></property>
+        <property name="maximum"><number>65535</number></property>
+        <property name="value"><number>5050</number></property>
+       </widget>
+      </item>
+      <item row="2" column="0">
+       <widget class="QLabel" name="userLabel"><property name="text"><string>用户名</string></property></widget>
+      </item>
+      <item row="2" column="1">
+       <widget class="QLineEdit" name="userEdit">
+        <property name="placeholderText"><string>3-20 位字母、数字或下划线</string></property>
+        <property name="maxLength"><number>20</number></property>
+       </widget>
+      </item>
+      <item row="3" column="0">
+       <widget class="QLabel" name="passwordLabel"><property name="text"><string>密码</string></property></widget>
+      </item>
+      <item row="3" column="1">
+       <widget class="QLineEdit" name="passwordEdit">
+        <property name="echoMode"><enum>QLineEdit::Password</enum></property>
+        <property name="placeholderText"><string>至少 6 位</string></property>
+        <property name="maxLength"><number>64</number></property>
+       </widget>
+      </item>
+      <item row="4" column="0">
+       <widget class="QLabel" name="nickLabel"><property name="text"><string>昵称</string></property></widget>
+      </item>
+      <item row="4" column="1">
+       <widget class="QLineEdit" name="nickEdit">
+        <property name="placeholderText"><string>仅注册时需要填写</string></property>
+        <property name="maxLength"><number>24</number></property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="message">
+     <property name="text"><string/></property>
+     <property name="wordWrap"><bool>true</bool></property>
+    </widget>
+   </item>
+   <item>
+    <spacer name="verticalSpacer">
+     <property name="orientation"><enum>Qt::Vertical</enum></property>
+     <property name="sizeHint" stdset="0"><size><width>20</width><height>10</height></size></property>
+    </spacer>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="buttonLayout">
+     <item>
+      <widget class="QPushButton" name="registerButton">
+       <property name="text"><string>注册</string></property>
+       <property name="autoDefault"><bool>false</bool></property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="loginButton">
+       <property name="text"><string>登录</string></property>
+       <property name="default"><bool>true</bool></property>
+       <property name="primary" stdset="0"><bool>true</bool></property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+  </layout>
+   </item>
+  </layout>
+ </widget>
+ <customwidgets>
+  <customwidget>
+   <class>TitleBar</class>
+   <extends>QFrame</extends>
+   <header>titlebar.h</header>
+  </customwidget>
+ </customwidgets>
+ <tabstops>
+  <tabstop>serverEdit</tabstop>
+  <tabstop>portEdit</tabstop>
+  <tabstop>userEdit</tabstop>
+  <tabstop>passwordEdit</tabstop>
+  <tabstop>nickEdit</tabstop>
+  <tabstop>loginButton</tabstop>
+  <tabstop>registerButton</tabstop>
+ </tabstops>
+ <resources/>
+ <connections/>
+</ui>
