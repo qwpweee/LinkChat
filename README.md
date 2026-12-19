@@ -33,7 +33,7 @@ cmake --build build/server
 
 ## 构建 Windows 客户端
 
-需要 Qt 6.5 或更高版本，包含 Widgets、Network、Multimedia、OpenGL 和 OpenGLWidgets。准备与编译器匹配的 FFmpeg 共享库和 OpenCV（core、imgproc、imgcodecs）。客户端使用 Windows 的 winmm 音频接口。
+客户端已在 Windows 上编译通过。构建需要 Qt 6.5 或更高版本，包含 Widgets、Network、Multimedia、OpenGL 和 OpenGLWidgets。准备与编译器匹配的 FFmpeg 共享库和 OpenCV（core、imgproc、imgcodecs）。客户端使用 Windows 的 winmm 音频接口。
 
 在已配置 Qt 的 Windows 开发终端中执行以下命令，将示例路径替换为本机路径。FFmpeg 目录应包含 include、lib 和 bin，OpenCV_DIR 指向包含 OpenCVConfig.cmake 的目录。
 
